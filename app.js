@@ -13,9 +13,17 @@ function renderTabs(){$('tabs').innerHTML='';Object.keys(BOARDS).forEach(k=>{con
 function renderPhrases(){$('phrases').innerHTML='';BOARDS[board].forEach(([en,id])=>{const b=document.createElement('button');b.innerHTML='';b.append(en);const s=document.createElement('small');s.textContent=id;b.append(s);b.onclick=()=>reply(en,id,true);$('phrases').append(b)})}
 async function reply(en,id,sign){$('reply').innerHTML='';$('reply').append(en);const s=document.createElement('small');s.textContent=id||'';$('reply').append(s);
  addHistory('Staff',en,id);speak(en);if(sign)await produce(en)}
+async function pollJob(j,metaEl,label){const t0=Date.now();
+ while(j.pending){metaEl.textContent=`${label} · job ${j.request_id||'-'} · ${j.raw_status||'processing'} · ${Math.round((Date.now()-t0)/1000)}s…`;
+  await new Promise(r=>setTimeout(r,3000));
+  const r=await fetch(`/api/job?kind=${j.kind}&id=${encodeURIComponent(j.request_id)}`);
+  j=await r.json();if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+  if(Date.now()-t0>10*60*1000)throw new Error('API masih memproses setelah 10 menit — cek request_id di log teknis.');}
+ return j}
 async function produce(text){$('prodMeta').textContent='Asking Sign-Speak avatar…';
  try{const r=await fetch('/api/produce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
- const j=await r.json();if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+ let j=await r.json();if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+ j=await pollJob(j,$('prodMeta'),'Avatar rendering');
  if(j.video_url){$('avatar').src=j.video_url;$('avatar').style.display='block';$('avatar').play().catch(()=>{})}
  $('prodMeta').textContent=`Avatar done in ${(j.ms/1000).toFixed(1)}s · request_id ${j.request_id||'-'}`;
  }catch(e){$('prodMeta').textContent='⚠ '+e.message+' (big text + speech above still work)'}refreshLog()}
@@ -38,8 +46,9 @@ async function sendVideo(blob,name){$('result').textContent='Translating with IR
  const buf=await blob.arrayBuffer();let bin='';const bytes=new Uint8Array(buf);
  for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
  try{const r=await fetch('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({data:btoa(bin),mime:blob.type,name})});const j=await r.json();
+  body:JSON.stringify({data:btoa(bin),mime:blob.type,name})});let j=await r.json();
   if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+  j=await pollJob(j,$('recMeta'),'IRIS 5 translating');
   lastText=j.text||'(no speech recognized — try again closer to camera)';
   $('result').textContent=lastText;addHistory('Customer',lastText,'');speak(lastText);
   $('recMeta').textContent=`${j.model} · ${(j.ms/1000).toFixed(1)}s · request_id ${j.request_id||'-'}`;
@@ -48,7 +57,8 @@ $('speakBtn').onclick=()=>speak(lastText);
 $('sampleBtn').onclick=async()=>{$('result').textContent='Translating sample ASL clip with IRIS 5…';$('recMeta').textContent='';
  $('sampleBtn').disabled=true;
  try{const r=await fetch('/api/sample-recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  const j=await r.json();if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+  let j=await r.json();if(!r.ok)throw new Error(j.error+(j.detail?' '+JSON.stringify(j.detail).slice(0,200):''));
+  j=await pollJob(j,$('recMeta'),'IRIS 5 translating sample');
   lastText=j.text||'(no speech recognized in sample)';
   $('result').textContent=lastText;addHistory('Customer (sample)',lastText,'');speak(lastText);
   $('recMeta').textContent=`${j.model} · ${(j.ms/1000).toFixed(1)}s · request_id ${j.request_id||'-'}`;
