@@ -29,6 +29,7 @@ async function api(pathname,opts={}){const extra=(opts.method==='POST')?{'Idempo
  if(ct.includes('application/json'))data=await r.json().catch(()=>({}));
  else{const t=await r.text().catch(()=> '');try{data=JSON.parse(t)}catch{data={raw:t.slice(0,500)}}}
  return{status:r.status,data,requestId:r.headers.get('x-request-id')||jobId(data)}}
+function record(kind,id,ms,ok){log.unshift({kind,request_id:id||null,ms,ok,at:new Date().toISOString()});log.splice(20)}
 function resultOf(kind,data,requestId,ms){
  const text=pickText(data),url=pickVideo(data);
  return{text,video_url:url,segments:data.segments||null,request_id:requestId,model:MODEL,ms,
