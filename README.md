@@ -24,9 +24,9 @@ Deploy anywhere Node ≥18 runs (Render/Railway/Fly/VPS); set `SIGN_SPEAK_API_KE
 Keep the live link free for judges through 5 Jan 2027.
 
 ## Submit checklist (deadline 1 Jan 2027 11:59 WIB)
-- [x] Create API key in portal (cah bengkok account, $100 credit; key `counterbridge-live` created 29 Dec 2026) — never in chat/repo
-- [ ] Live test: recognize a real ASL clip + produce one avatar phrase; note request_ids
-- [ ] Deploy, put key in host env, verify `/api/health` shows `api_key_configured:true`
+- [x] Create API key in portal (cah bengkok account, $100 credit; key `counterbridge-v1` created 29 Dec 2026, installed as Render env var) — never in chat/repo
+- [x] Live test 29 Dec 2026: recognize sample ASL clip `slrtx_08fe3bb0903d406d851d94f915b39ae6` completed with real transcript; produce avatar phrase `slggen_f489849d2c204281839b2ea3decc6c2a` completed with video
+- [x] Deploy: https://counterbridge-iris.onrender.com (Render free, key in host env only), `/api/health` shows `api_key_configured:true`, model `iris.5.glance`
 - [ ] Demo video ≤3 min, English narration, screen recording (no face/voice of owner)
 - [ ] Submit form: live link + video + API integration description below
 
@@ -38,7 +38,7 @@ server forwards it to `POST /v1/sign/translations` with IRIS 5
 `input.url` for the sample), polls `GET /v1/sign/translations/{id}`, and
 renders the transcript as giant text + TTS.
 Production: staff phrase/queue/price/custom text goes to
-`POST /v1/sign/generations` (`model: avatar.1`, `input: <text>`); polling
+`POST /v1/sign/generations` (`model: slg.3.md` resolved from `GET /v1/models?modality=slg`, `input: {text}`); polling
 returns `output.url`, the avatar video that plays for the customer.
 Server-side key only (host env var), per-IP rate limit, 25 MB inline cap,
 Idempotency-Key per create, and an in-app log of every job id
