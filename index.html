@@ -1,0 +1,29 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CounterBridge — Two-Way Sign Counter</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">🤟</div><div><h1>CounterBridge</h1><p>Two-way sign communication for small counters · Komunikasi isyarat dua arah untuk warung, klinik & loket</p></div>
+<div id="status" class="pill">checking API…</div></header>
+<main>
+<section class="card customer"><h2>1 · Customer signs <span>Pelanggan berisyarat</span></h2>
+<div class="stage"><video id="cam" autoplay muted playsinline></video><div id="camHint">Camera preview / pratinjau kamera</div></div>
+<div class="row"><button id="camBtn">📷 Start camera</button><button id="recBtn" disabled>● Record sign</button>
+<label class="btn">⬆ Upload clip<input id="file" type="file" accept="video/*" hidden></label>
+<button id="sampleBtn" class="primary">▶ Try sample ASL clip</button></div>
+<p class="hint">Record 3–15 seconds facing the camera, hands and face visible. / Rekam 3–15 detik menghadap kamera. No camera? Tap “Try sample ASL clip” — a real ASL demo clip (courtesy of Sign-Speak) is translated by IRIS 5. / Tanpa kamera? Coba klip contoh ASL asli.</p>
+<div id="result" class="big" aria-live="polite">Translation will appear here.<small>Terjemahan muncul di sini.</small></div>
+<div class="row"><button id="speakBtn">🔊 Speak result</button><span id="recMeta" class="meta"></span></div></section>
+
+<section class="card staff"><h2>2 · Staff replies <span>Petugas menjawab</span></h2>
+<div class="tabs" id="tabs"></div><div id="phrases" class="phrases"></div>
+<div class="builder"><label>Queue / Antrean <input id="queue" type="number" min="1" max="999" value="7"></label>
+<label>Price / Harga Rp <input id="price" type="number" min="0" step="500" value="15000"></label>
+<button id="queueBtn">Call queue</button><button id="priceBtn">Show price</button></div>
+<textarea id="custom" rows="2" placeholder="Type a reply in English for the signing avatar… / Ketik jawaban (Inggris) untuk avatar isyarat"></textarea>
+<div class="row"><button id="signBtn" class="primary">🤟 Sign it with avatar</button><button id="showBtn">Show big text + speak</button></div>
+<div id="reply" class="big reply" aria-live="polite">Reply appears here.<small>Jawaban muncul di sini.</small></div>
+<video id="avatar" controls playsinline></video><div id="prodMeta" class="meta"></div></section>
+
+<section class="card wide"><h2>Conversation / Percakapan</h2><ol id="history"></ol>
+<details><summary>Technical verification — Sign-Speak request log</summary><pre id="log">No API calls yet.</pre>
+<p class="hint">Recognition: POST /v1/sign/translations · model <b>iris.5.glance</b> (IRIS 5) · Avatar: POST /v1/sign/generations. API key stays on the server; judges need no key. Phrase board + big text + speech keep working offline if the API is down.</p></details></section>
+</main><footer>CounterBridge · Ren Production · Built for the IRIS 5 Hackathon (Sign-Speak)</footer>
+<script src="app.js"></script></body></html>

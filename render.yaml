@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: counterbridge-iris
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: SIGN_SPEAK_API_KEY
+        sync: false
+      - key: IRIS_MODEL
+        value: iris.5.glance

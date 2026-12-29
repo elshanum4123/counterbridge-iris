@@ -1,0 +1,1 @@
+{"description":"Two-way sign communication counter powered by Sign-Speak IRIS 5","engines":{"node":">=18"},"name":"counterbridge-iris","private":true,"scripts":{"start":"node server.js","test":"node test/smoke.js"},"version":"1.0.0"}
