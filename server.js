@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const PORT=process.env.PORT||8787, KEY=process.env.SIGN_SPEAK_API_KEY||'';
 const API=(process.env.SIGN_SPEAK_API_BASE||'https://api.sign-speak.com/v1').replace(/\/$/,'');
 const MODEL=process.env.IRIS_MODEL||'iris.5.glance';
-const SAMPLE_URL=process.env.SAMPLE_VIDEO_URL||'https://www.sign-speak.com/landing/signcaption-demo.mp4';
+const SAMPLE_URL=process.env.SAMPLE_VIDEO_URL||'https://www.sign-speak.com/release-notes/2026-11/video-1.mp4';
 const PUB=__dirname; // flat layout: static files sit next to server.js for easy GitHub/Render deploy
 const DENY=new Set(['/server.js','/package.json','/render.yaml','/README.md','/.gitignore']);
 const hits=new Map(), log=[];
@@ -74,12 +74,28 @@ async function sampleRecognize(req,res){
  const out=await createJob('translations',{model:MODEL,input:{url:SAMPLE_URL}});
  send(res,out.pending?202:200,{...out,sample:true});
 }
+let avatarModelCache=process.env.AVATAR_MODEL||'';
+async function resolveAvatarModel(){
+ if(avatarModelCache)return avatarModelCache;
+ const r=await api('/models?modality=slg');
+ const list=Array.isArray(r.data)?r.data:(r.data.data||r.data.models||[]);
+ const ids=list.map(m=>typeof m==='string'?m:(m.id||m.name)).filter(Boolean);
+ const def=list.find(m=>m&&typeof m==='object'&&(m.default||m.is_default));
+ avatarModelCache=(def&&(def.id||def.name))||ids[0]||'avatar.1';
+ return avatarModelCache;
+}
+async function modelsProxy(req,res,u){
+ if(!KEY)return send(res,503,{error:'SIGN_SPEAK_API_KEY belum dipasang di server.',code:'no_key'});
+ const modality=(u.searchParams.get('modality')||'slg').replace(/[^a-z0-9_-]/gi,'');
+ const r=await api('/models?modality='+encodeURIComponent(modality));
+ send(res,r.status>=400?502:200,r.data);
+}
 async function produce(req,res){
  const buf=await body(req,1024*1024);let j;try{j=JSON.parse(buf)}catch{return send(res,400,{error:'JSON tidak valid'})}
  const text=String(j.text||'').trim().slice(0,500);
  if(!text)return send(res,400,{error:'Teks kosong'});
  if(!KEY)return send(res,503,{error:'SIGN_SPEAK_API_KEY belum dipasang di server. Teks besar + suara tetap jalan.',code:'no_key'});
- const out=await createJob('generations',{model:process.env.AVATAR_MODEL||'avatar.1',input:text});
+ const out=await createJob('generations',{model:await resolveAvatarModel(),input:text});
  send(res,out.pending?202:200,out);
 }
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
@@ -93,6 +109,7 @@ const server=http.createServer(async(req,res)=>{
   if(u.pathname==='/api/sample-recognize'&&req.method==='POST')return await sampleRecognize(req,res);
   if(u.pathname==='/api/produce'&&req.method==='POST')return await produce(req,res);
   if(u.pathname==='/api/job'&&req.method==='GET')return await jobStatus(req,res,u);
+  if(u.pathname==='/api/models'&&req.method==='GET')return await modelsProxy(req,res,u);
   let p=u.pathname==='/'?'/index.html':u.pathname;
   if(DENY.has(p)||p.startsWith('/test/')){res.writeHead(404);return res.end('Not found')}
   const file=path.join(PUB,path.normalize(p));
