@@ -80,8 +80,10 @@ async function resolveAvatarModel(){
  const r=await api('/models?modality=slg');
  const list=Array.isArray(r.data)?r.data:(r.data.data||r.data.models||[]);
  const ids=list.map(m=>typeof m==='string'?m:(m.id||m.name)).filter(Boolean);
- const def=list.find(m=>m&&typeof m==='object'&&(m.default||m.is_default));
- avatarModelCache=(def&&(def.id||def.name))||ids[0]||'avatar.1';
+ const def=list.find(m=>m&&typeof m==='object'&&(m.default||m.is_default))
+  ||list.find(m=>m&&m.id==='slg.3.md')
+  ||list.find(m=>m&&typeof m==='object'&&m.status==='active');
+ avatarModelCache=(def&&(def.id||def.name))||ids[0]||'slg.3.md';
  return avatarModelCache;
 }
 async function modelsProxy(req,res,u){
