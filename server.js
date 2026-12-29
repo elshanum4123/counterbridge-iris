@@ -97,7 +97,7 @@ async function produce(req,res){
  const text=String(j.text||'').trim().slice(0,500);
  if(!text)return send(res,400,{error:'Teks kosong'});
  if(!KEY)return send(res,503,{error:'SIGN_SPEAK_API_KEY belum dipasang di server. Teks besar + suara tetap jalan.',code:'no_key'});
- const out=await createJob('generations',{model:await resolveAvatarModel(),input:text});
+ const out=await createJob('generations',{model:await resolveAvatarModel(),input:{text}});
  send(res,out.pending?202:200,out);
 }
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
